@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:12px}th,td{padding:8px 4
 </style>
 </head>
 <body>
-<div id="pvgate" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg,#eef1fb)"><div style="background:var(--card,#fff);color:var(--text,#1d2030);border-radius:20px;padding:24px;max-width:360px;width:100%;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);font-family:system-ui,sans-serif"><h2 style="margin:0 0 8px">X-O Duel</h2><p id="pvmsg" style="margin:0 0 14px;opacity:.75">Loading…</p><button id="pvbtn" style="display:none;width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent,#6c4cf1);color:#fff;font:inherit;font-weight:600;font-size:1.05rem">🔐 Sign in with Google</button><a href="/" style="display:block;margin-top:14px;color:inherit;opacity:.6;text-decoration:none;font-size:.9rem">← Playverse</a></div></div>
+<div id="pvgate" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg,#eef1fb)"><div style="background:var(--card,#fff);color:var(--text,#1d2030);border-radius:20px;padding:24px;max-width:360px;width:100%;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);font-family:system-ui,sans-serif"><h2 style="margin:0 0 8px">X-O Duel</h2><p id="pvmsg" style="margin:0 0 14px;opacity:.75">Loading…</p><a href="/" style="display:block;margin-top:14px;color:inherit;opacity:.6;text-decoration:none;font-size:.9rem">← Playverse</a></div></div>
 <div class="card">
   <section id="menu">
 <a href="/" style="display:block;text-align:left;margin-bottom:8px;color:var(--muted,#6b7088);text-decoration:none;font-size:.9rem">← Playverse</a>
@@ -310,10 +310,10 @@ document.addEventListener('pv-ready',()=>{$('p1').value=PV.name;const q=(new URL
 </script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
-import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,linkWithPopup,signInWithCredential,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,onSnapshot,runTransaction,increment,serverTimestamp,collection,query,orderBy,limit,getDocs}from"https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyDHcp44KXR6Gax_Vf3fwdinWBgJB4l_92Y",authDomain:"clue-rush-a7bbe.firebaseapp.com",projectId:"clue-rush-a7bbe",storageBucket:"clue-rush-a7bbe.firebasestorage.app",messagingSenderId:"439710542707",appId:"1:439710542707:web:b55e0a8f2c309b86e8b306"}),auth=getAuth(app),fs=getFirestore(app),COLL="xoduel";
-const g=document.getElementById("pvgate"),b=document.getElementById("pvbtn"),m=document.getElementById("pvmsg");
+const g=document.getElementById("pvgate"),m=document.getElementById("pvmsg");
 const ref=()=>doc(fs,COLL,PV.user.uid),rr=c=>doc(fs,COLL+"Rooms",c);
 window.PV={user:null,name:"",
   async add(w,p){try{await setDoc(ref(),{name:PV.name,won:increment(w),played:increment(p),at:serverTimestamp()},{merge:true})}catch(e){}},
@@ -327,12 +327,8 @@ window.PV={user:null,name:"",
   async beat(c,k){try{await updateDoc(rr(c),{["hb"+k]:increment(1)})}catch(e){}},
   async next(c){try{await runTransaction(fs,async t=>{const r=rr(c),s=await t.get(r);if(!s.exists())return;const d=s.data();if(!d.over)return;const rs=[...String(d.r||"")],dec=rs.filter(x=>x!=="T").length,ties=rs.length-dec;t.update(r,dec>=3?{b:"---------",t:"X",s1:0,s2:0,r:"",over:false}:{b:"---------",over:false,t:((dec+1+ties)%2===1)?"X":"O"})})}catch(e){}},
   out(){signOut(auth).finally(()=>location.reload())}};
-b.onclick=async()=>{const pr=new GoogleAuthProvider(),cu=auth.currentUser;try{
-  if(cu&&cu.isAnonymous){try{await linkWithPopup(cu,pr)}catch(e){if(e&&e.code==="auth/credential-already-in-use")await signInWithCredential(auth,GoogleAuthProvider.credentialFromError(e));else throw e}}
-  else await signInWithPopup(auth,pr);
-  if(auth.currentUser&&!auth.currentUser.isAnonymous)enter(auth.currentUser)}
-  catch(e){const c=e&&e.code;if(c==="auth/popup-blocked"||c==="auth/operation-not-supported-in-this-environment")signInWithRedirect(auth,pr);else if(c!=="auth/popup-closed-by-user"&&c!=="auth/cancelled-popup-request")m.textContent="Sign-in failed. Please try again."}};
-function enter(u){if(PV.user)return;PV.user=u;PV.name=String(u.displayName||(u.email||"Player").split("@")[0]).split(" ")[0].slice(0,12);g.remove();document.dispatchEvent(new Event("pv-ready"))}
+
+function enter(u){if(PV.user)return;PV.user=u;PV.name=String(u.displayName||(u.email||"Player").split("@")[0]).trim().slice(0,24);g.remove();document.dispatchEvent(new Event("pv-ready"))}
 onAuthStateChanged(auth,u=>{if(u&&!u.isAnonymous)enter(u);else if(!PV.user){location.replace("/?next="+encodeURIComponent(location.pathname+location.search))}});
 </script>
 </body>
